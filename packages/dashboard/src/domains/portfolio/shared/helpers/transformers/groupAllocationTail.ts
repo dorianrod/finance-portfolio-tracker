@@ -29,4 +29,4 @@ export function groupAllocationTail(
   }
 }
 
-const PINNED_CATEGORIES = new Set(['Not concerned', 'nc'])
+const PINNED_CATEGORIES = new Set(['Not concerned', 'nc', 'commodities'])

@@ -1,5 +1,6 @@
 export const ALL_ACCOUNT_CATEGORIES = [
   'brokerage',
+  'commodities',
   'private_equity',
   'employer_savings',
   'retirement',

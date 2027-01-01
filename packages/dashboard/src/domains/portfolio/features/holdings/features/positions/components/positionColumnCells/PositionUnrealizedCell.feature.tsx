@@ -16,7 +16,7 @@ export function PositionUnrealizedCell({ row }: { row: Row<TableRow> }) {
     if (r.quantity == null) return null
     return (
       <Text variant="caption" tone="muted">
-        {formatNumber(r.quantity, { maximumFractionDigits: 2 })} ×{' '}
+        {formatNumber(r.quantity, { maximumFractionDigits: 6 })} ×{' '}
         {formatMoney(r.price_per_unit, { style: 'decimal' })}
       </Text>
     )

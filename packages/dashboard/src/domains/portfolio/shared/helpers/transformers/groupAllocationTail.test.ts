@@ -37,18 +37,21 @@ describe('groupTail', () => {
     expect(main.map((c) => c.name)).toEqual(['a', 'b', 'c', 'd', 'e'])
   })
 
-  it('keeps Not concerned and nc visible instead of folding them into others', () => {
+  it('keeps commodities, Not concerned and nc visible in the small categories', () => {
     const cats = [
       { name: 'a', value: 85 },
       { name: 'b', value: 5 },
       { name: 'c', value: 4 },
       { name: 'Not concerned', value: 3 },
       { name: 'nc', value: 2 },
+      { name: 'commodities', value: 0.1 },
       { name: 'd', value: 1 },
     ]
     const { main, grouped } = groupTail(cats)
     expect(main.map((c) => c.name)).toContain('Not concerned')
     expect(main.map((c) => c.name)).toContain('nc')
+    expect(main.map((c) => c.name)).toContain('commodities')
+    expect(grouped.map((c) => c.name)).not.toContain('commodities')
     expect(grouped.map((c) => c.name)).not.toContain('Not concerned')
     expect(grouped.map((c) => c.name)).not.toContain('nc')
   })
