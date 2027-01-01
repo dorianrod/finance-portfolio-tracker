@@ -46,6 +46,9 @@ from src.application.portfolio_snapshot_builder import (
 from src.data_dir import resolve_data_dir  # noqa: E402
 from src.domain.errors import DuplicateBrokerOperationsError  # noqa: E402
 from src.fetch_fund_holdings import refresh_fund_holdings  # noqa: E402
+from src.infrastructure.broker_file_discovery import (
+    discover_commodity_groups,  # noqa: E402
+)
 from src.infrastructure.csv_account_groups_repository import (
     CsvAccountGroupsRepository,  # noqa: E402
 )
@@ -186,7 +189,12 @@ def _run(argv: list[str] | None = None) -> None:
     account_groups_repo = CsvAccountGroupsRepository(account_groups_file)
     output_writer = CsvOutputWriter(output_dir)
 
+    broker_priced_accounts = frozenset(
+        group.account
+        for group in discover_commodity_groups(input_dir / "brokers")
+    )
     FetchPricesUseCase(
+        broker_priced_accounts=broker_priced_accounts,
         broker_operations=CsvBrokerOperationsReader(
             input_dir, as_of=args.as_of
         ),
@@ -216,7 +224,9 @@ def _run(argv: list[str] | None = None) -> None:
             allocation_repo=allocation_repo,
         ),
         snapshot_builder=PortfolioSnapshotBuilder(account_groups_repo),
-        error_detector=PortfolioErrorDetector(asset_price_repo),
+        error_detector=PortfolioErrorDetector(
+            asset_price_repo, broker_priced_accounts
+        ),
         output_writer=output_writer,
         salaries_repo=CsvSalariesRepository(input_dir / "salaries.csv"),
         as_of=args.as_of,

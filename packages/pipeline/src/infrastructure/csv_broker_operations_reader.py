@@ -11,10 +11,14 @@ from pathlib import Path
 from src.domain.models import Operation
 from src.domain.parsing.broker_exports import combine_operation_exports
 from src.infrastructure.broker_file_discovery import (
+    discover_commodity_groups,
     discover_prefixed_broker_groups,
 )
 from src.infrastructure.parsers.boursorama import (
     parse_operations as bourso_parse_ops,
+)
+from src.infrastructure.parsers.commodities import (
+    parse_operations as commodity_ops,
 )
 from src.infrastructure.parsers.direct import (
     parse_operations as direct_parse_ops,
@@ -49,10 +53,14 @@ class CsvBrokerOperationsReader(BrokerOperationsReader):
                     str(csv_file), revolut_parse_ops(csv_file, group.account)
                 ))
 
+        commodity_groups = discover_commodity_groups(brokers_dir)
         for direct_file in sorted(
             (self.input_dir / "brokers/direct").rglob("*.csv")
         ):
             exports.append((str(direct_file), direct_parse_ops(direct_file)))
+
+        for group in commodity_groups:
+            exports.append((group.label, commodity_ops(group, self.as_of)))
 
         for val_file in sorted(
             (self.input_dir / "brokers/valuations").rglob("*.csv")

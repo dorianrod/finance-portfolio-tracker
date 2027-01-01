@@ -59,6 +59,7 @@ class FetchPricesUseCase:
     confirm_current_month_refetch: Callable[[date], bool]
     resolve_price_discrepancy: Callable[[PriceDiscrepancy], float]
     as_of: date | None = None
+    broker_priced_accounts: frozenset[str] = frozenset()
 
     def execute(self) -> None:
         collector = ErrorCollector()
@@ -146,6 +147,8 @@ class FetchPricesUseCase:
     def _collect_assets(self, operations) -> dict[str, dict]:
         assets: dict[str, dict] = {}
         for op in operations:
+            if op.account in self.broker_priced_accounts:
+                continue
             if op.operation_type not in (
                 OperationType.BUY,
                 OperationType.SELL,

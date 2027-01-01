@@ -5,9 +5,11 @@ from datetime import date
 from pathlib import Path
 
 from src.infrastructure.broker_file_discovery import (
+    discover_commodity_groups,
     discover_prefixed_broker_groups,
 )
 from src.infrastructure.parsers.boursorama import BoursoramaLoader
+from src.infrastructure.parsers.commodities import CommodityLoader
 from src.infrastructure.parsers.direct import DirectLoader
 from src.infrastructure.parsers.revolut import RevolutLoader
 from src.infrastructure.parsers.valuations import ValuationsLoader
@@ -46,6 +48,9 @@ class FileBrokerLoaderSource(BrokerLoaderSource):
 
         for direct_file in sorted((brokers_dir / "direct").rglob("*.csv")):
             loaders.append(DirectLoader(direct_file, as_of=self.as_of))
+
+        for group in discover_commodity_groups(brokers_dir):
+            loaders.append(CommodityLoader(group, self.as_of))
 
         for valuation_file in sorted(
             (brokers_dir / "valuations").rglob("*.csv")

@@ -3,7 +3,7 @@ ErrorCollector.
 """
 
 from dataclasses import dataclass
-from typing import cast
+from datetime import date
 
 import pandas as pd
 
@@ -21,6 +21,7 @@ class PortfolioErrorDetector:
     """
 
     asset_price_repo: AssetPriceRepository
+    broker_priced_accounts: frozenset[str] = frozenset()
 
     def detect(
         self,
@@ -76,49 +77,51 @@ class PortfolioErrorDetector:
         asset_prices: pd.DataFrame,
         positions: list[Position],
     ) -> None:
-        # Missing price: ISIN positions with no entry in asset_prices for
-        # that month. The parsers (see PriceLookup.get_row_or_latest /
-        # get_price_eur_or_price_or_latest) fall back to the latest prior
-        # month's price when one exists, and only to avg_buy_price when the
-        # isin was never priced at all — mirror that here so the warning
-        # message matches what last_price actually is.
-        available_isin_prices: set[tuple[int, int, str]] = set()
-        months_by_isin: dict[str, list[tuple[int, int]]] = {}
-        if (
-            not asset_prices.empty
-            and "isin" in asset_prices.columns
-            and "date" in asset_prices.columns
-        ):
-            _tmp = asset_prices[
-                asset_prices["isin"].notna() & (asset_prices["isin"] != "")
-            ].copy()
-            _tmp_dates = pd.to_datetime(_tmp["date"], errors="coerce")
-            for idx, _row in _tmp.iterrows():
-                _d = _tmp_dates.loc[cast(int, idx)]
-                if pd.notna(_d):
-                    isin = str(_row["isin"])
-                    year_month = (int(_d.year), int(_d.month))
-                    available_isin_prices.add((*year_month, isin))
-                    months_by_isin.setdefault(isin, []).append(year_month)
-        for months in months_by_isin.values():
-            months.sort()
+        # Holdings without an ISIN (e.g. spot metals) use their ticker.
+        # Index both columns because price rows can have both keys.
+        months: dict[tuple[str, str], set[tuple[int, int]]] = {}
+        cutoff = max(
+            (p.snapshot_date for p in positions), default=date.today()
+        )
+        if "date" in asset_prices.columns:
+            dates = pd.to_datetime(asset_prices["date"], errors="coerce")
+            accounts = asset_prices.get(
+                "account", pd.Series("", index=asset_prices.index)
+            ).fillna("")
+            for column in ("isin", "ticker"):
+                if column not in asset_prices.columns:
+                    continue
+                for stamp, raw, account in zip(
+                    dates, asset_prices[column], accounts, strict=True
+                ):
+                    if pd.isna(stamp) or pd.isna(raw):
+                        continue
+                    if account and stamp.date() > cutoff:
+                        continue
+                    asset = str(raw).strip()
+                    if asset:
+                        months.setdefault((asset, account), set()).add(
+                            (stamp.year, stamp.month)
+                        )
 
-        seen_missing: set[tuple[str, int, int]] = set()
+        seen_missing: set[tuple[str, str, int, int]] = set()
         for pos in positions:
-            if not pos.isin:
-                continue
-            key = (pos.isin, pos.snapshot_date.year, pos.snapshot_date.month)
-            if key in seen_missing:
+            symbol = pos.isin or pos.ticker
+            if not symbol:
                 continue
             target = (pos.snapshot_date.year, pos.snapshot_date.month)
-            price_key = (*target, pos.isin)
-            if price_key not in available_isin_prices:
+            scope = (
+                pos.account
+                if pos.account in self.broker_priced_accounts
+                else ""
+            )
+            key = (symbol, scope, *target)
+            if key in seen_missing:
+                continue
+            available = months.get((symbol, scope), set())
+            if target not in available:
                 seen_missing.add(key)
-                prior_months = [
-                    ym
-                    for ym in months_by_isin.get(pos.isin, [])
-                    if ym < target
-                ]
+                prior_months = sorted(ym for ym in available if ym < target)
                 fallback_msg = (
                     f"last_price = last known price from"
                     f" {prior_months[-1][0]}-{prior_months[-1][1]:02d} used"
@@ -131,11 +134,11 @@ class PortfolioErrorDetector:
                     type="missing_price",
                     date=f"{pos.snapshot_date.year}-{pos.snapshot_date.month:02d}",
                     account=pos.account,
-                    isin=pos.isin,
+                    isin=pos.isin or "",
                     ticker=pos.ticker or "",
                     name=pos.name or "",
                     message=(
-                        f"No price for {pos.isin}"
+                        f"No price for {symbol}"
                         f" ({pos.name or pos.ticker or '?'})"
                         f" in {pos.snapshot_date.year}"
                         f"-{pos.snapshot_date.month:02d}"
@@ -210,6 +213,10 @@ class PortfolioErrorDetector:
         ):
             return
 
+        if "account" in asset_prices:
+            asset_prices = asset_prices[
+                asset_prices["account"].fillna("") == ""
+            ]
         ticker_source = (
             asset_prices["ticker"]
             if "ticker" in asset_prices.columns

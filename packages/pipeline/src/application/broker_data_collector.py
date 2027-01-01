@@ -33,7 +33,7 @@ class BrokerDataCollector:
     def collect(
         self, asset_prices: pd.DataFrame
     ) -> tuple[list[Operation], list[Position], list[ParseFailure]]:
-        # Passed to every loader uniformly; only RevolutLoader uses it.
+        # Share workbook metadata across loaders for ticker-only trades.
         ticker_map = self.allocation_repo.load_ticker_data()
 
         all_operations: list[Operation] = []
@@ -41,9 +41,22 @@ class BrokerDataCollector:
         failures: list[ParseFailure] = []
         account_sources: dict[str, str] = {}
 
+        # A provider-specific quote cannot override public prices for
+        # another account holding the same symbol.
+        shared_prices = asset_prices
+        if "account" in asset_prices:
+            shared_prices = asset_prices[
+                asset_prices["account"].fillna("") == ""
+            ]
         for loader in self.loader_source.discover():
+            prices = shared_prices
+            scope = getattr(loader, "price_account", None)
+            if scope:
+                prices = asset_prices.iloc[:0]
+                if "account" in asset_prices:
+                    prices = asset_prices[asset_prices["account"] == scope]
             try:
-                operations, positions = loader.load(ticker_map, asset_prices)
+                operations, positions = loader.load(ticker_map, prices)
             except DuplicateBrokerOperationsError:
                 raise
             except ValueError as exc:
