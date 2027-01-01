@@ -4,9 +4,10 @@
 // to literal account "type" values that don't have a dedicated color.
 export const CATEGORY_ORDER: ReadonlyMap<string, number> = new Map([
   ['brokerage', 0],
-  ['private_equity', 1],
-  ['employer_savings', 2],
-  ['retirement', 3],
-  ['savings', 4],
-  ['checking', 5],
+  ['commodities', 1],
+  ['private_equity', 2],
+  ['employer_savings', 3],
+  ['retirement', 4],
+  ['savings', 5],
+  ['checking', 6],
 ])

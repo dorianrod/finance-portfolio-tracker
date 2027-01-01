@@ -54,6 +54,7 @@ data/
     account_groups.csv
     salaries.csv        -- optional annual net income history
     brokers/
+      commodities/    -- one folder per direct commodity account
       direct/         -- pre-formatted CSVs (cash accounts, stocks/ETFs...)
       valuations/      -- periodic value/invested snapshots (PE, insurance...)
       boursorama/      -- raw Boursorama PEA/CTO exports
@@ -62,6 +63,50 @@ data/
     allocations/       -- optional *.xlsx for geo/secteur/currency/classe breakdowns
   output/        (generated)
 ```
+
+## Direct commodity accounts
+
+Create `input/brokers/commodities/<key>/confirmations.csv` per account.
+Use a distinct lowercase key for each account, even at the same provider.
+Register `<key>_commodities` in `input/account_groups.csv` with category
+`commodities` and map the holding to its asset class in the workbook.
+Listed funds continue to use their normal broker imports.
+
+```csv
+date,ticker,side,units,price,traded,fee,total,currency,currency_per_eur,fx_source,name
+2024-01-15 12:00:00,CU,BUY,4,8,32,1,33,EUR,,,Copper
+```
+
+- Supply the complete history with a unique execution timestamp per
+  ticker. Use positive quantities and amounts. The total is the debit
+  including fees for BUY or the proceeds after fees for SELL. For the
+  display name the loader uses the confirmation's optional `name`, then
+  the allocation workbook's name for that ticker, then the ticker itself.
+- Supply both the execution FX rate (currency units per EUR) and source,
+  or leave both blank. The pipeline records 1 for EUR or the latest ECB
+  reference on or before the execution date within seven calendar days.
+  It saves the rate and source in the confirmations file for later runs.
+- The confirmations alone suffice. Additional CSVs in this folder are
+  exchange statements with `Type,Completed Date,Amount,Fee,Currency,State,Balance`.
+  Completed exchanges must match confirmations by timestamp and ticker.
+  Signed amount minus fee and running balance are checked in commodity
+  units. Keep unsupported exports in an archive subfolder.
+- Each buy is fully funded and each sale withdraws its proceeds. The
+  pipeline builds these paired operations in memory. When migrating,
+  verify equivalent operations and archive any old direct ledger outside
+  `brokers/direct/`. No conversion command is required.
+
+For each month supply a dated unit price from that account in
+`input/asset_prices/others/*.csv`. For example, for folder `vault` use
+
+```csv
+name,ticker,isin,price,currency,date_from,date_to,account
+Copper,CU,,9,EUR,2024-01-31,2024-01-31,vault_commodities
+```
+
+The account and ticker identify the observation. Public quotes are skipped.
+A missing monthly valuation raises a warning and the position temporarily
+uses the previous observation or, if none exists, its acquisition cost.
 
 ## Fund look-through data
 

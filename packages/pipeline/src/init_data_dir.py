@@ -37,7 +37,7 @@ _BUNDLED_SKILLS_DIR = Path(__file__).parent / "skills"
 # account_groups.csv
 # ---------------------------------------------------------------------------
 #
-# "category" is a fixed, code-controlled vocabulary (brokerage / checking /
+# "category" is a fixed, code-controlled vocabulary (brokerage / commodities / checking /
 # employer_savings / retirement / savings / private_equity) used to drive
 # pipeline/dashboard behaviour (e.g. which accounts get synthetic cash
 # positions). "type"/"label" are free text, only used for display.
@@ -557,7 +557,7 @@ match the `account` column used in the files below (or the account name
 fixed by the format: `boursorama_pea`, `boursorama_cto`, `revolut`). `type`
 and `label` are free text, used for display only. `category` is a fixed
 vocabulary the pipeline/dashboard rely on for behaviour (e.g. which
-accounts get synthetic cash positions) — one of: `brokerage`, `checking`,
+accounts get synthetic cash positions) — one of: `brokerage`, `commodities`, `checking`,
 `employer_savings`, `retirement`, `savings`, `private_equity`.
 
 ## salaries.csv
@@ -583,6 +583,14 @@ Raw Revolut export ("Trading account statement"). One or more files, the
 exact name doesn't matter as long as it starts with
 `trading-account-statement_`. Columns:
 `Date,Ticker,Type,Quantity,Price per share,Total Amount,Currency,FX Rate`.
+
+## brokers/commodities/<key>/
+
+For a fully funded commodity account use one confirmations.csv per folder
+with the header `date,ticker,side,units,price,traded,fee,total,currency,currency_per_eur,fx_source,name`.
+Register `<key>_commodities` with category `commodities`. Use that ID in
+the `account` column of the dated EUR unit price in asset_prices/others/.
+The pipeline generates the operations in memory.
 
 ## brokers/direct/
 

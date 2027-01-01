@@ -48,7 +48,8 @@ function PositionMarketValue({
           <Layout as="span" flow="inline" spaceBefore="compact">
             <Text variant="tiny" tone="subtle">
               {formatNumber(r.quantity, {
-                maximumFractionDigits: 0,
+                maximumFractionDigits:
+                  r.account_category === 'commodities' ? 6 : 0,
               })}
               {r.last_price != null && (
                 <> · {formatMoney(r.last_price, { style: 'decimal' })}</>

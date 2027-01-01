@@ -7,9 +7,10 @@ description: >-
   the allocation workbook (dated to the last day of the target month), and
   researches any assets with missing tickers. It then runs the pipeline,
   checks generated errors, and proposes a correction plan before fixing data
-  issues. Use when the user says "monthly update", "update the data", "mise
-  à jour mensuelle", "update du mois", or anything referencing a periodic
-  finance data refresh.
+  issues. Each update saves an HTML report under output/updates/ in the
+  language of the user's request. Use when the user says "monthly update",
+  "update the data", "mise à jour mensuelle", "update du mois", or anything
+  referencing a periodic finance data refresh.
 ---
 
 # Monthly Finance Update
@@ -116,11 +117,14 @@ print(date(d.year, d.month, monthrange(d.year, d.month)[1]))
 Scan the brokers directory to discover what is present:
 
 ```bash
-# Extraction-type brokers: subdirectories that are not 'valuations' or 'direct'
+# Standard broker exports
 find <data-dir>/input/brokers -mindepth 1 -maxdepth 3 -type d \
-  | grep -vE '/(valuations|direct)$' \
-  | grep -vE '/(valuations|direct)/' \
+  | grep -vE '/(valuations|direct|commodities)$' \
+  | grep -vE '/(valuations|direct|commodities)/' \
   | sort
+
+# Direct commodity accounts
+find <data-dir>/input/brokers/commodities -mindepth 1 -maxdepth 1 -type d 2>/dev/null
 
 # Valuation files
 ls <data-dir>/input/brokers/valuations/*.csv 2>/dev/null
@@ -129,9 +133,10 @@ ls <data-dir>/input/brokers/valuations/*.csv 2>/dev/null
 ls <data-dir>/input/brokers/direct/*.csv 2>/dev/null
 ```
 
-From these results build three lists:
+From these results build four lists:
 - **`EXTRACTION_DIRS`**: folders containing export CSVs from a broker website
-  (any path under `brokers/` that is neither `valuations/` nor `direct/`)
+  (excluding `valuations/`, `direct/` and `commodities/`)
+- **`COMMODITY_DIRS`**: one folder per direct commodity account
 - **`VALUATION_FILES`**: every CSV in `brokers/valuations/`
 - **`DIRECT_FILES`**: every CSV in `brokers/direct/`
 
@@ -143,6 +148,11 @@ Read the header and last 5 rows of each valuation file and check whether
 ---
 
 ## Step 3 — Broker extraction files
+
+For each folder in `COMMODITY_DIRS`, follow [Commodity accounts](references/commodities.md).
+Include missing trade details and dated provider values in the bulk question.
+The pipeline imports these accounts directly. Skip public ticker research
+and never create a second ledger in `direct/`.
 
 For each folder in `EXTRACTION_DIRS`, look for a file that is **not** a
 `*-historic.csv` (that naming convention marks the baseline file; the new
@@ -290,12 +300,8 @@ make allocation-read ARGS="--list-all"
 find <data-dir>/input/asset_prices/others -maxdepth 1 -name '*.csv' -print
 ```
 
-For Revolut-style exports, explicitly scan ticker-only buys:
-
-```bash
-rg -n 'BUY - MARKET|Ticker,Type,Quantity,Price per share,Total Amount,Currency' \
-  <data-dir>/input/brokers
-```
+Check purchases identified only by ticker as well as ISIN-based trades.
+Use the detected headers and transaction labels of each export.
 
 List new tickers/ISINs, tickers absent from `asset_prices/others`, and entries
 not resolvable from allocation metadata. Decide immediately whether to map the
@@ -420,8 +426,7 @@ Immediately after a successful pipeline run, inspect:
 sed -n '1,200p' <data-dir>/output/errors.csv
 ```
 
-If `errors.csv` has only the header row, say so clearly and continue to the
-summary.
+If `errors.csv` has only the header row, say so clearly and continue with the remaining steps, including the HTML report.
 
 If errors or warnings are present:
 
@@ -439,7 +444,9 @@ If errors or warnings are present:
 3. Check local files first: broker export ticker/ISIN/price/quantity/currency,
    previous generated prices, allocation workbook metadata, and
    `asset_prices/others`.
-4. If local data is insufficient, check reliable public sources in this order:
+4. For direct commodity holdings, request any missing valuation from the
+   broker statement or the user. For other assets with insufficient local
+   data, check reliable public sources in this order:
    issuer site, JustETF profile and Bourse/Cotations tab, exchange listing
    pages (XETRA, gettex, Euronext, LSE, SIX), then broker export price when it
    is the only exact transaction-date source. Prefer a listing in the
@@ -534,12 +541,61 @@ weights ≈ 100%; otherwise fix or revert the row.
 
 ---
 
-## Step 9 — Summary
+## Step 9 — Save the monthly report (required)
+
+After the final successful pipeline run for every update, including
+non-interactive runs and corrections, generate the report before the recap.
+Use the confirmed cutoff, even for an early close. Resolve the script relative
+to this SKILL.md and pass the same data directory as the pipeline.
+
+**Translate the entire report into the language of the user's request**
+unless they explicitly ask for a different report language.
+Use the current conversation to infer the language when the request is
+only a skill name. Apply this rule to reruns and corrections too. The
+bundled [HTML template](assets/report.html) stays in English.
+
+- Use `--language en` for English or `--language fr` for French.
+- For another language, make a temporary local copy of
+  [the translation catalog](assets/report.fr.json). Set `language` to the
+  target language tag. Translate every message value from its English key
+  and adapt the month names, abbreviations, date and number formats.
+  Keep all keys, named placeholders, EUR amounts and percentages intact.
+  Pass the same tag to `--language` and add `--translations "<catalog.json>"`.
+  Keep private data out of catalogs and external translation services.
+
+```bash
+python3 "<skill-dir>/scripts/build_report.py" --data-dir "<data-dir>" --as-of "{TARGET_DATE}" --language "{LANGUAGE}" --note "{verified context in the report language}"
+```
+
+Use Python 3.10+ (the pipeline virtual environment works). Repeat `--note` for
+facts absent from the CSVs, such as export coverage, workbook changes, direct
+entries, validated price alerts, deferred items, estimates and exclusions.
+Use only verified facts. On a correction, review the existing decisions and
+include those still applicable. Omit the option when there is no context.
+
+Translate prior notes that still apply. The script calculates
+performance separately from net flows, compares accounts and unchanged
+holdings, ranks the month and displays data checks. It replaces only
+`<data-dir>/output/updates/{TARGET_DATE}.html` for that date. Keep the report
+local. Check the path, date, totals, HTML `lang`, headings, chart labels,
+accessibility labels, decisions and warnings. Translate any remaining
+diagnostic prose in the generated report only. Preserve warning codes,
+account and asset names, tickers, identifiers, numbers and markup.
+Report unresolved warnings alongside the link. If the cutoff fails
+validation, correct the pipeline date and retry. Never present an old file as
+a new report or mark the update complete if generation failed.
+
+---
+
+## Step 10 — Summary
 
 Display a concise recap once all steps are complete:
 
 ```
 ✅ Update complete — reference date: {TARGET_DATE}
+
+Monthly report: {link to output/updates/{TARGET_DATE}.html}
+Portfolio: {total} · change {delta} · net contributions {flow} · performance {gain}
 
 Broker extractions:
   {broker/account}: ✅ file present / ⚠️ skipped

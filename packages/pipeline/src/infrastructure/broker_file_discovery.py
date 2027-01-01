@@ -4,6 +4,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from src.domain.errors import DuplicateBrokerOperationsError
+
 
 @dataclass(frozen=True)
 class BrokerFileGroup:
@@ -81,3 +83,29 @@ def _subdir_sort_key(path: Path) -> tuple[int, str]:
     preferred = {"pea": 0, "cto": 1}
     normalized = _normalize_account_part(path.name)
     return (preferred.get(normalized, 100), normalized)
+
+
+def discover_commodity_groups(brokers_dir: Path) -> list[BrokerFileGroup]:
+    """One direct commodity account per provider/account folder."""
+    groups = []
+    accounts = set()
+    for folder in sorted((brokers_dir / "commodities").glob("*")):
+        if not folder.is_dir():
+            continue
+        files = sorted(folder.glob("*.csv"))
+        if not files:
+            continue
+        key = _normalize_account_part(folder.name)
+        account = f"{key}_commodities"
+        if not key or account in accounts:
+            raise ValueError(f"Ambiguous commodity account: {folder}")
+        legacy = brokers_dir / "direct" / f"{account}.csv"
+        if legacy.exists():
+            raise DuplicateBrokerOperationsError(
+                f"Duplicate account in {folder} and {legacy}"
+            )
+        accounts.add(account)
+        groups.append(
+            BrokerFileGroup(account, f"commodities/{folder.name}", files)
+        )
+    return groups

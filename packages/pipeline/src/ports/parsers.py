@@ -11,17 +11,20 @@ from src.domain.models import Operation, Position
 class BrokerLoader(Protocol):
     """Loads one broker/account export into (operations, positions).
 
-    ticker_map and asset_prices are passed uniformly to every loader, even
-    though most implementations ignore one or both — e.g. only
-    RevolutLoader uses ticker_map (to backfill isin/name from the
-    allocations xlsx), and ValuationsLoader ignores asset_prices entirely
-    (it works off explicit value/invested columns, not market prices).
+    Each loader receives ticker_map and asset_prices. Loaders can fill
+    missing instrument metadata from the allocation workbook. Valuations
+    use the supplied value and invested amounts directly.
 
     Concrete loaders subclass this explicitly rather than just duck-typing
     it, so the contract is visible at the class declaration and
     instantiating an incomplete implementation fails immediately instead
     of only when a type checker happens to look.
     """
+
+    @property
+    def price_account(self) -> str | None:
+        """Account whose private quotes to use, or None for shared prices."""
+        return None
 
     label: str  # for logging and error reporting, e.g. "boursorama_pea"
 

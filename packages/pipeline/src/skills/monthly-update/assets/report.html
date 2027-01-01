@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>[[Portfolio]] · $month $year</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#122f32;--muted:#526967;--line:#d7e1dc;--green:#006c53;--red:#ad442c;--paper:#fffefa}
+body{margin:0;background:#edf1ed;color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1080px;margin:32px auto;background:var(--paper);box-shadow:0 6px 40px #173a3510}
+header,section,footer{padding:32px 5%}
+header{background:#123a38;color:#fffefa}
+.eyebrow,dt,.index,thead,footer{font-size:11px;letter-spacing:.11em;text-transform:uppercase;font-weight:650}
+.eyebrow,.title,.meta,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.eyebrow{color:#c1dfd1;border-bottom:1px solid #ffffff3b;padding-bottom:18px}
+h1,h2,.wealth{font:normal 32px/1.15 Georgia,serif;letter-spacing:-.03em;margin:0}
+h1{font-size:clamp(28px,4vw,43px)}
+.wealth{font-size:clamp(32px,5.2vw,60px);font-variant-numeric:lining-nums;margin:6px 0}
+.title{padding:28px 0}
+.title p{margin:4px 0;color:#d4e4dc}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);margin:0;border-top:1px solid #ffffff3b;padding-top:20px;gap:16px}
+dt{color:#c1dfd1}
+dd{margin:4px 0 0;font-size:clamp(21px,2.4vw,28px);font-weight:550;letter-spacing:-.02em}
+dd small{color:#d4e4dc;font-size:13px;font-weight:400;letter-spacing:0}
+dd.em{color:#bef3ca}
+small{display:block;color:var(--muted);font-size:12px}
+.meta{padding:16px 5%;background:#dfebe2;font-size:13px}
+section+section,footer{border-top:1px solid var(--line)}
+.index{display:block;color:var(--green);margin-bottom:9px}
+h2{font-size:28px}
+p{color:var(--muted);margin:10px 0 16px}
+.chart{list-style:none;padding:0;display:flex;margin:16px 0 0;overflow:auto}
+.chart li{flex:1;min-width:60px;text-align:center;padding:8px 0;border-radius:4px}
+.chart span{display:block;height:145px;position:relative;background:linear-gradient(transparent 49.6%,#a7bbb6 49.6% 50.4%,transparent 50.4%)}
+.chart i,.meter i{background:currentColor;display:block}
+.chart i{width:53%;left:23.5%;bottom:50%;position:absolute;border-radius:3px 3px 0 0}
+.chart .negative i{bottom:auto;top:50%;border-radius:0 0 3px 3px}
+.chart b{font-size:12px;color:var(--ink);font-weight:500}
+.chart small{color:inherit;font-weight:600;white-space:nowrap}
+.chart .current{background:#e2eee7}
+.positive{color:var(--green)}
+.negative{color:var(--red)}
+.scroll{overflow:auto}
+.leaders{font-weight:600;color:var(--ink)}
+.leaders:empty{display:none}
+.leaders:not(:empty)::before{content:attr(data-label) " · ";font-weight:400}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:right}
+th,td{border-bottom:1px solid var(--line);white-space:nowrap;padding:10px 8px}
+th:first-child{text-align:left;padding-left:0;white-space:normal;min-width:130px}
+td:last-child,th:last-child{padding-right:0}
+tbody th{font-weight:500;color:var(--ink)}
+thead{color:var(--muted);letter-spacing:.06em}
+tfoot{font-weight:700}
+tfoot td,tfoot th{border-bottom:0}
+.meter{width:17%}
+.meter i{height:7px;border-radius:3px;min-width:2px}
+.drivers td:last-child{font-weight:650}
+ul{padding-left:19px;margin:10px 0}
+li{margin:5px 0;overflow-wrap:anywhere}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+h3{font-size:16px;margin:22px 0 8px}
+.badge{color:var(--green);font-size:13px;font-weight:600;background:#e4efe5;padding:6px 12px;border-radius:4px}
+.review,.warnings{color:#924323;background:#fff0df}
+.warnings{padding:12px 12px 12px 32px}
+.warnings:empty{display:none}
+footer{color:var(--muted);font-size:10px}
+@media(max-width:750px){
+ main{margin:0}
+ .summary,.info{grid-template-columns:1fr;gap:14px}
+ .title{align-items:flex-start;flex-direction:column}
+ .chart{display:grid;grid-template-columns:repeat(6,1fr)}
+ .chart li{min-width:0}
+ .chart small{font-size:10px}
+ .chart span{height:88px}
+ .meter{display:none}
+ header,section{padding:24px 4%}
+ table{font-size:13px}
+ th,td{padding:8px 4px}
+ .scroll th:first-child{position:sticky;left:0;background:var(--paper);min-width:112px}
+ .drivers th:first-child{overflow-wrap:anywhere}
+}
+@page{size:A4;margin:11mm}
+@media print{
+ main{zoom:.81}
+ tfoot{display:table-row-group}
+ p{margin:6px 0 8px}
+ .index{break-after:avoid}
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body,main{background:white;margin:0;box-shadow:none;font-size:10.5pt}
+ header,section,footer{padding:12px 10px}
+ .summary{grid-template-columns:repeat(3,1fr)}
+ .title{flex-direction:row;padding:14px 0}
+ .wealth{font-size:34px}
+ h2{font-size:20px}
+ dd{font-size:17px}
+ dd small,.meta{font-size:11px}
+ .meta{padding:8px;gap:4px}
+ .chart{display:flex}
+ .chart li{min-width:0}
+ .chart small{font-size:9px}
+ .chart span{height:99px}
+ .info{grid-template-columns:1fr 1fr}
+ .scroll,.chart{overflow:visible}
+ table{font-size:9pt}
+ td,th{padding:5px 3px}
+ thead,small{font-size:8pt}
+ .scroll th:first-child{min-width:82px;position:static}
+ .drivers{break-before:page}
+ .drivers small{display:inline;margin-left:6px}
+ tr,li,h2,h3{break-inside:avoid}
+ h2,h3{break-after:avoid}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="eyebrow"><span>[[Personal portfolio]] &nbsp; / &nbsp; [[Monthly report]]</span><span>[[As of]] $date</span></div>
+<div class="title"><div><h1>$month $year</h1><p>[[Balance on]] $prior &nbsp; $old</p></div>
+<div><div class="wealth">$total</div></div></div>
+<dl class="summary">
+<div><dt>[[Total change]]</dt><dd>$delta<small>$change [[of the opening balance]]</small></dd></div>
+<div><dt>[[Net contributions]]</dt><dd>$flow<small>[[Deposits less withdrawals]]</small></dd></div>
+<div><dt>[[Gain excluding contributions]]</dt><dd class="em">$gain<small>$ratio [[of the opening balance]]</small></dd></div>
+</dl>
+</header>
+<div class="meta"><span>[[Unrealized gain]] <b>$latent</b></span><span>[[Annualized portfolio IRR]] <b>$tri</b></span><span>[[Dividends and interest in EUR]] <b>$income</b></span></div>
+<section>
+<span class="index">01 &nbsp; / &nbsp; [[History]]</span>
+<h2>[[Monthly gains excluding contributions]]</h2>
+<p>$rank</p>
+<ol class="chart" aria-label="[[Monthly gains and losses in euros]]">$chart</ol>
+</section>
+<section>
+<span class="index">02 &nbsp; / &nbsp; [[Accounts]]</span>
+<h2>[[What drove the change in portfolio value?]]</h2>
+<p class="leaders" data-label="[[Largest changes excluding contributions]]">$highlights</p>
+<p>[[Each account’s gain equals its change in value less net contributions. Transfers between tracked accounts cancel out when both sides are recorded.]]</p>
+<div class="scroll" tabindex="0">
+<table aria-label="[[Change by account in euros]]">
+<thead><tr><th>[[Account]]</th><th>[[Opening]]</th><th>[[Closing]]</th><th>[[Change]]</th><th>[[Net contributions]]</th><th>[[Gain]]</th></tr></thead>
+<tbody>$accounts</tbody><tfoot><tr><th>[[Total]]</th>$footer</tr></tfoot>
+</table>
+</div>
+<small>[[Percentages use the opening portfolio value and ignore the timing of cash flows.]]</small>
+</section>
+<section class="drivers">
+<span class="index">03 &nbsp; / &nbsp; [[Markets]]</span>
+<h2>[[Which holdings had the biggest impact?]]</h2>
+<p>[[Largest gains and losses in euros, including currency effects and excluding dividends. Only positions with unchanged quantities and no purchases or sales are compared.]]</p>
+<table aria-label="[[Contributions from holdings with unchanged quantities]]">
+<thead><tr><th>[[Holding and account]]</th><th>[[Change]]</th><th class="meter"></th><th>[[Impact]]</th></tr></thead>
+<tbody>$drivers</tbody>
+</table>
+<p>$caption</p>
+<h3>[[Price changes greater than 10% in either direction]]</h3>
+<ul>$alerts</ul>
+</section>
+<section>
+<span class="index">04 &nbsp; / &nbsp; [[Review]]</span>
+<div class="meta" style="background:none;padding:0"><h2>[[Checks and scope]]</h2><span class="badge $state">$status</span></div>
+<ul class="warnings">$warnings</ul>
+<div class="info"><div><h3>[[Portfolio data]]</h3><ul>$checks</ul></div>
+<div><h3>[[Decisions this month]]</h3><ul>$notes</ul></div></div>
+</section>
+<footer><span>[[Private report]] · $date</span><span>[[History, positions and transactions · EUR]]</span></footer>
+</main>
+</body>
+</html>

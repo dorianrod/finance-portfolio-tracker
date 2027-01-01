@@ -120,6 +120,9 @@ class CsvAssetPriceRepository(AssetPriceRepository):
             except Exception:
                 continue
             for _, row in odf.iterrows():
+                account = row.get("account")
+                if pd.notna(account) and str(account).strip():
+                    continue
                 isin = row.get("isin")
                 ticker = row.get("ticker")
                 key = (
@@ -165,14 +168,22 @@ class CsvAssetPriceRepository(AssetPriceRepository):
                         "date_from": str(row.get("date_from", "")).strip(),
                         "date_to": str(row.get("date_to", "")).strip(),
                         "source_file": others_file.name,
+                        **(
+                            {"account": row["account"].strip()}
+                            if "account" in row
+                            else {}
+                        ),
                     }
                 )
-        return pd.DataFrame(rows, columns=columns)
+        if any("account" in row for row in rows):
+            columns.append("account")
+        return pd.DataFrame(rows, columns=columns).fillna("")
 
     def _load_others(self) -> pd.DataFrame:
         """Manual price overrides (private equity, etc.).
 
-        Format: name, ticker, isin, price, currency, date_from, date_to.
+        Format: name, ticker, isin, price, currency, date_from, date_to,
+        and optionally account for broker-specific valuations.
         Each row is expanded into one entry per snapshot month in the range.
         """
         if not self.others_dir.exists():
@@ -182,7 +193,9 @@ class CsvAssetPriceRepository(AssetPriceRepository):
         others_rows: list[dict] = []
         for others_file in sorted(self.others_dir.glob("*.csv")):
             try:
-                odf = pd.read_csv(others_file, dtype=str)
+                odf = pd.read_csv(
+                    others_file, dtype=str, keep_default_na=False
+                )
                 for _, orow in odf.iterrows():
                     date_from = pd.to_datetime(orow["date_from"]).date()
                     date_to_raw = orow.get("date_to", "")
@@ -208,6 +221,11 @@ class CsvAssetPriceRepository(AssetPriceRepository):
                                 or None,
                                 "name": str(orow["name"]).strip(),
                                 "price": price,
+                                **(
+                                    {"account": orow["account"].strip()}
+                                    if "account" in orow
+                                    else {}
+                                ),
                                 "currency": currency,
                                 "price_eur": price_eur,
                                 "date": pd.Timestamp(snap),
